@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DailyDesk – for organizing daily tasks.</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to right, #e3b39d, #d267e0);
+        }
+
+        header {
+            text-align: center;
+            padding: 20px;
+            color: white;
+        }
+
+        .input-form {
+            margin: 20px auto;
+            text-align: center;
+            max-width: 400px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .input-form label,
+        .input-form select,
+        .input-form textarea {
+            width: 100%;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .input-form select,
+        .input-form textarea,
+        .input-form input {
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-family: sans-serif;
+        }
+
+        .input-form button {
+            color: white;
+            background-color: #007BFF;
+            padding: 12px 25px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+            transition: 0.3s;
+        }
+
+        .input-form button:hover {
+            background-color: #0056b3;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin: 20px;
+        }
+
+        .day {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px;
+            text-align: center;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .day > div { 
+            margin-bottom: 5px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .day > div:last-child {
+            border-bottom: none;
+        }
+
+        .day button {
+            font-size: 0.8em;
+            margin-left: 5px;
+            cursor: pointer;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 2px 5px;
+            transition: 0.2s;
+        }
+
+        .day button:hover {
+            background-color: #a71d2a;
+        }
+
+        /* Responsive styles */
+        @media (max-width: 1024px) {
+            .calendar {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .calendar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .input-form {
+                width: 90%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .calendar {
+                grid-template-columns: 1fr;
+            }
+
+            .input-form button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>DailyDesk</h1>
+        <p>Organize your daily tasks efficiently!</p>
+    </header>
+
+    <div class="input-form">
+        <h2>Plan your Day</h2>
+        <label for="day">Day:</label>
+        <select id="day">
+            <option value="0">Sunday</option>
+            <option value="1">Monday</option>
+            <option value="2">Tuesday</option>
+            <option value="3">Wednesday</option>
+            <option value="4">Thursday</option>
+            <option value="5">Friday</option>
+            <option value="6">Saturday</option>
+        </select><br>
+        <label for="class-info">Day Info:</label><br>
+        <textarea id="class-info" rows="3" cols="30"></textarea><br>
+        <button onclick="addClass()">Add to Calendar</button>
+    </div>
+
+    <h2>Weekly Schedule</h2>
+    <div class="calendar" id="weekly-calendar">
+        <div class="day">Sunday</div>
+        <div class="day">Monday</div>
+        <div class="day">Tuesday</div>
+        <div class="day">Wednesday</div>
+        <div class="day">Thursday</div>
+        <div class="day">Friday</div>
+        <div class="day">Saturday</div>
+    </div>
+
+    <script>
+        const calendarDiv = document.getElementById('weekly-calendar');
+const daySelect = document.getElementById('day');
+const classInfoInput = document.getElementById('class-info');
+const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const STORAGE_KEY = 'weeklyClassData';
+let weeklyData = loadWeeklyData();
+
+function loadWeeklyData() {
+    const storedData = localStorage.getItem(STORAGE_KEY);
+    return storedData ? JSON.parse(storedData) : {};
+}
+
+function saveWeeklyData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(weeklyData));
+}
+
+function addClass() {
+    const dayIndex = parseInt(daySelect.value);
+    const classInfo = classInfoInput.value.trim();
+    const dayName = daysOfWeek[dayIndex];
+
+    if (classInfo !== "") {
+        if (!weeklyData[dayName]) weeklyData[dayName] = [];
+        weeklyData[dayName].push(classInfo);
+        saveWeeklyData();
+        updateCalendarDisplay();
+        classInfoInput.value = "";
+    }
+}
+
+function updateCalendarDisplay() {
+    // Clear existing class info inside each day div
+    for (let i = 0; i < 7; i++) {
+        const dayDiv = calendarDiv.children[i];
+        // Remove all child divs except the day name (first child)
+        dayDiv.innerHTML = daysOfWeek[i];
+    }
+
+    // Populate with updated data
+    daysOfWeek.forEach((day, index) => {
+        const dayData = weeklyData[day];
+        if (dayData && dayData.length > 0) {
+            dayData.forEach((classInfo, classIndex) => {
+                const classItem = document.createElement('div');
+                classItem.innerHTML = `${classInfo} <button onclick="deleteClass('${day}', ${classIndex})">Delete</button>`;
+                calendarDiv.children[index].appendChild(classItem);
+                if (classIndex < dayData.length - 1) {
+                    const hr = document.createElement('hr');
+                    calendarDiv.children[index].appendChild(hr);
+                }
+            });
+        }
+    });
+}
+
+function deleteClass(day, index) {
+    if (weeklyData[day] && weeklyData[day].length > index) {
+        weeklyData[day].splice(index, 1);
+        saveWeeklyData();
+        updateCalendarDisplay();
+    }
+}
+
+// Initialize the calendar display
+updateCalendarDisplay();
+    </script>
+</body>
+</html>
